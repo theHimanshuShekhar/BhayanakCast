@@ -8,7 +8,7 @@
 # (Alpine 3.24: rsync 3.5.2-r1, supercronic 0.2.49-r1). Alpine's repo keeps only the current
 # revision, so when it moves on, the build fails on the pin: re-check with
 # `docker run --rm <image> apk policy rsync supercronic`. See docs/deploy.md ("Pinned images").
-FROM postgres:17-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
+FROM postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
 RUN apk add --no-cache rsync=3.5.2-r1 supercronic=0.2.49-r1
 COPY --chmod=755 backup.sh entrypoint.sh healthcheck.sh /usr/local/bin/
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
