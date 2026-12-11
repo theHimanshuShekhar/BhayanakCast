@@ -4,6 +4,12 @@ BhayanakCast runs on the homelab as a **git-backed Dockhand stack** built from t
 `docker-compose.yml` (ADR 9 and its addenda). The homelab's **shared cloudflared** publishes it as
 `https://cast.bhayanak.net`. This stack has no tunnel of its own.
 
+> **2026-12-11 update:** the backup target is now an NFS bind at
+> `/srv/nas/Services/backups/bhayanakcast`. The `BACKUP_NAS_*` variables and the
+> `nas` CIFS volume described in section 5 are no longer used. The backup
+> container still writes to its local `backups` volume and rsyncs to `/nas`,
+> which is now the NFS mount.
+
 ```
 browser ──https/wss──▶ Cloudflare ──tunnel──▶ shared cloudflared ──http──▶ 10.1.1.160:3000 (app) ──▶ db
 ```
@@ -97,8 +103,8 @@ as an empty string, and the app treats that as unset. See `.env.example` for a t
 | `PUBLIC_READ_LIMIT_SCALE` | no | Multiplies the per-IP budgets of public reads (profile 60, search 30, home 120 a minute). Default `1`; only e2e raises it (ADR 20 addendum). |
 | `REALTIME_EMPTY_ROOM_TIMEOUT_MS` | no | How long an empty room waits before it ends. Default `300000` (5 minutes, ADR 14). Leave it unset in production. |
 | `LOGS_VIEWER_USER`, `LOGS_VIEWER_PASSWORD` | yes | The login for the log viewer (section 6, Logs), and the pair `vector` sends its inserts with. Choose both: `openssl rand -hex 16` makes a good password. Use letters and numbers only: compose puts the password in VictoriaLogs' flags (where `$` has a meaning), and Vector's config is YAML. Both are required: `docker-compose.yml` uses `${VAR:?}` for them, so a stack without either fails to deploy instead of starting a viewer with no login. |
-| `BACKUP_NAS_SHARE` | no | The NAS CIFS directory where dumps go, as `//host/share/path`. Default `//10.1.1.195/weyland/Services/backups/bhayanakcast`. It must exist and hold the `.bhayanakcast-backups` marker file. See section 5 (Backups to the NAS). |
-| `BACKUP_NAS_USERNAME`, `BACKUP_NAS_PASSWORD` | yes, for backups | The NAS account that can write to `BACKUP_NAS_SHARE`. The password can't contain `,` or `$` (it goes into the mount options and through compose interpolation). Without them `backup` can't start; the app is unaffected. |
+| `BACKUP_NAS_SHARE` | no | **Deprecated after the 2026-12-11 NFS move; ignored.** Dumps now go to the NFS bind `/srv/nas/Services/backups/bhayanakcast`. |
+| `BACKUP_NAS_USERNAME`, `BACKUP_NAS_PASSWORD` | no | **Deprecated after the 2026-12-11 NFS move; ignored.** NFS uses the host export rather than SMB credentials. |
 | `BACKUP_SCHEDULE` | no | Cron expression (5 fields) for the backup. Default `0 3 * * *`, nightly at 03:00. |
 | `BACKUP_TZ` | no | Time zone for `BACKUP_SCHEDULE` and the dump's date, for example `Asia/Kolkata`. Default `UTC`. |
 | `BACKUP_RETENTION_DAYS` | no | How many days of dumps to keep, today included, both locally and on the NAS. Older ones are deleted. Default `14`. A whole number of days, 1 to 9999; leading zeros are fine (`014` is 14). |
